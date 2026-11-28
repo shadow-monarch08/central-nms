@@ -1,0 +1,84 @@
+/* src/styles/reset.css */
+
+*, *::before, *::after {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+  -webkit-tap-highlight-color: transparent !important;
+  -webkit-touch-callout: none;
+}
+
+/* Custom Theme Text Selection Styling */
+::selection {
+  background-color: var(--accent-primary);
+  color: #FFFFFF;
+}
+
+::-moz-selection {
+  background-color: var(--accent-primary);
+  color: #FFFFFF;
+}
+
+button, input, select, textarea {
+  font-family: inherit;
+  font-size: inherit;
+}
+
+body {
+  font-family: var(--font-body);
+  background-color: var(--bg-primary);
+  color: var(--text-primary);
+  min-height: 100vh;
+  -webkit-font-smoothing: antialiased;
+  transition: background-color 0.2s ease, color 0.2s ease;
+}
+
+/* Force Monospace on Headings, Data Metrics, Badges, and Code */
+h1, h2, h3, h4, h5, h6,
+.data-mono,
+.badge,
+.metric-value,
+table th,
+code,
+pre {
+  font-family: var(--font-mono);
+  letter-spacing: -0.02em;
+}
+
+body * {
+  transition: background-color 0.2s, color 0.2s, border-color 0.2s, box-shadow 0.2s;
+}
+
+a {
+  text-decoration: none;
+  color: inherit;
+}
+
+ul, ol {
+  list-style: none;
+}
+
+/* Custom Scrollbar Styling */
+html {
+  scrollbar-width: thin;
+  scrollbar-color: var(--border-default) var(--bg-primary);
+}
+
+::-webkit-scrollbar {
+  width: 10px;
+  height: 10px;
+}
+
+::-webkit-scrollbar-track {
+  background: var(--bg-primary);
+}
+
+::-webkit-scrollbar-thumb {
+  background: var(--border-default);
+  border-radius: 5px;
+  border: 2px solid var(--bg-primary);
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: var(--border-active);
+}

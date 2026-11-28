@@ -1,0 +1,29 @@
+# Dependencies & Build Artifacts
+node_modules/
+dist/
+dist-ssr/
+.wrangler/
+
+# Environment Variables & Secrets (NEVER commit secrets)
+.env
+.env.local
+.env.*.local
+.dev.vars
+*.csv
+
+# Local Databases & Logs
+*.db
+*.sqlite
+*.sqlite3
+*.db-wal
+*.db-shm
+logs/
+*.log
+npm-debug.log*
+
+# OS & Editor files
+.DS_Store
+Thumbs.db
+.vscode/*
+!.vscode/extensions.json
+.idea/

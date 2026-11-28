@@ -1,0 +1,10 @@
+name = "central-nms-backend"
+main = "src/index.ts"
+compatibility_date = "2024-09-23"
+compatibility_flags = ["nodejs_compat"]
+
+# Cloudflare D1 Serverless SQLite Database Binding
+[[d1_databases]]
+binding = "DB"
+database_name = "central-nms-db"
+database_id = "local-central-nms-db"

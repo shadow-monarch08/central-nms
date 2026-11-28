@@ -1,0 +1,100 @@
+/* src/styles/theme.css */
+
+/* ==========================================================================
+   Industrial Automation Theme System (Cast Iron & Carbon)
+   ========================================================================== */
+
+:root {
+  /* Typography Variables */
+  --font-mono: 'IBM Plex Mono', monospace;
+  --font-body: 'Space Grotesk', 'Inter', sans-serif;
+
+  /* Global Layout Tokens */
+  --spacing-xs: 4px;
+  --spacing-sm: 8px;
+  --spacing-md: 16px;
+  --spacing-lg: 24px;
+  --spacing-xl: 40px;
+
+  --radius-sm: 2px;
+  --radius-md: 4px;
+  --radius-lg: 6px;
+}
+
+/* --- Dark Mode ("Cast Iron & Carbon") --- */
+:root[data-theme="dark"], [data-theme="dark"], :root {
+  /* Base Surfaces */
+  --bg-primary: #1A1D20;        /* Cast Iron Base */
+  --bg-surface: #24282D;        /* Machined Panel */
+  --bg-surface-hover: #2D3238;  /* Panel Hover State */
+  --bg-surface-alt: #202327;    /* Alternating Row Tint */
+  --bg-paper: #2D3238;          /* Dark Carbon Sheet */
+
+  /* Borders & Rules */
+  --border-default: #3A4047;    /* Steel Trim */
+  --border-active: #FF5500;     /* Safety Orange Focus */
+
+  /* Typography Colors */
+  --text-primary: #E6E8EA;      /* Bright Zinc */
+  --text-secondary: #9098A2;    /* Stamped Steel */
+  --text-mono: #FF5500;         /* Safety Orange Data */
+  --text-muted: #626A72;
+
+  /* Brand Accents */
+  --accent-primary: #FF5500;    /* Safety Orange */
+  --accent-primary-hover: #E04B00;
+  --accent-secondary: #00A396;  /* Press Cyan */
+  --accent-glow: rgba(255, 85, 0, 0.15);
+
+  /* Button Tokens */
+  --btn-bg: #FF5500;
+  --btn-text: #1A1D20;
+  --btn-shadow: 0 4px 0 #000000;
+  --btn-active-shadow: 0 1px 0 #000000;
+
+  --btn-danger-bg: #FF4444;
+  --btn-danger-text: #FFFFFF;
+  --btn-danger-shadow: 0 4px 0 #AA2222;
+
+  --btn-ghost-bg: transparent;
+  --btn-ghost-text: var(--text-primary);
+  --btn-ghost-border: var(--border-default);
+
+  /* Status Tokens */
+  --status-idle: #00FF88;       /* Online Green */
+  --status-error: #FF4444;      /* Industrial Red */
+  --status-busy: #FFAA00;       /* Warning Orange */
+
+  /* Modal tokens */
+  --modal-backdrop: rgba(0, 0, 0, 0.75);
+  --modal-bg: #24282D;
+  --modal-border: #3A4047;
+  --modal-header-bg: #1A1D20;
+  --modal-shadow: 0 24px 80px rgba(0, 0, 0, 0.6);
+
+  /* Toast tokens */
+  --toast-success-bg: rgba(0, 255, 136, 0.1);
+  --toast-success-border: rgba(0, 255, 136, 0.3);
+  --toast-success-text: #00FF88;
+  --toast-error-bg: rgba(255, 68, 68, 0.1);
+  --toast-error-border: rgba(255, 68, 68, 0.3);
+  --toast-error-text: #FF6666;
+  --toast-info-bg: rgba(255, 85, 0, 0.08);
+  --toast-info-border: rgba(255, 85, 0, 0.25);
+  --toast-info-text: #FF5500;
+  --toast-warning-bg: rgba(255, 170, 0, 0.1);
+  --toast-warning-border: rgba(255, 170, 0, 0.3);
+  --toast-warning-text: #FFAA00;
+  --toast-surface: #24282D;
+  --toast-shadow: 0 8px 32px rgba(0, 0, 0, 0.5);
+
+  /* Input tokens */
+  --input-bg: #1A1D20;
+  --input-border: #3A4047;
+  --input-focus-border: #FF5500;
+  --input-focus-glow: rgba(255, 85, 0, 0.15);
+
+  /* Shadows & Paper Effects */
+  --shadow-paper: 0 12px 24px -6px rgba(0, 0, 0, 0.5), 0 0 0 1px #3A4047;
+  --shadow-3d-btn: 0 4px 0 #000000;
+}

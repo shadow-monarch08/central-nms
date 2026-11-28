@@ -1,0 +1,31 @@
+{
+  "name": "central-nms-backend",
+  "version": "1.0.0",
+  "description": "Central NMS Control Plane Backend (Hono + Cloudflare D1 / SQLite)",
+  "main": "src/index.ts",
+  "scripts": {
+    "dev": "wrangler dev",
+    "dev:node": "tsx watch src/index.node.ts",
+    "build": "tsc",
+    "test": "tsx --test test/**/*.test.ts",
+    "deploy": "wrangler deploy"
+  },
+  "dependencies": {
+    "@hono/node-server": "^1.13.8",
+    "better-sqlite3": "^12.11.1",
+    "dotenv": "^18.0.10",
+    "hono": "^4.7.2",
+    "ioredis": "^6.0.0",
+    "ws": "^8.23.0"
+  },
+  "devDependencies": {
+    "@cloudflare/workers-types": "^4.20250224.0",
+    "@types/better-sqlite3": "^7.6.12",
+    "@types/ioredis": "^4.28.10",
+    "@types/node": "^22.10.2",
+    "@types/ws": "^8.18.2",
+    "tsx": "^4.19.3",
+    "typescript": "^5.7.2",
+    "wrangler": "^3.109.2"
+  }
+}
