@@ -1,7 +1,7 @@
 import { test, describe, beforeEach, afterEach } from 'node:test';
 import assert from 'node:assert/strict';
 import app from '../src/index';
-import { centralEscrowService } from '../src/services/centralEscrow.service';
+import { centralEscrowService } from '../src/app/services/centralEscrow.service';
 
 describe('Escrow API (POST & GET /api/v1/escrow & /v1/escrow)', () => {
   beforeEach(() => {

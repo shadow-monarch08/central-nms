@@ -1,9 +1,9 @@
 import { test, describe } from 'node:test';
 import assert from 'node:assert/strict';
-import { getOrCreateNodeDatabase } from '../src/db/nodeDb';
-import { DeviceRepository } from '../src/db/repositories/device.repo';
-import { OrderRepository } from '../src/db/repositories/order.repo';
-import { PaymentRepository } from '../src/db/repositories/payment.repo';
+import { getOrCreateNodeDatabase } from '../src/infrastructure/db/nodeDb';
+import { DeviceRepository } from '../src/infrastructure/db/repositories/device.repo';
+import { OrderRepository } from '../src/infrastructure/db/repositories/order.repo';
+import { PaymentRepository } from '../src/infrastructure/db/repositories/payment.repo';
 
 describe('Database Repositories & Foreign Key Integrity', () => {
   const { d1 } = getOrCreateNodeDatabase();

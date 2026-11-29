@@ -1,7 +1,7 @@
 import { test, describe } from 'node:test';
 import assert from 'node:assert/strict';
 import crypto from 'crypto';
-import { hmacValidator } from '../src/services/hmacValidator.service';
+import { hmacValidator } from '../src/app/services/hmacValidator.service';
 
 describe('HMAC Validator Service (Pillars 1 & 2)', () => {
   const secret = 'test_webhook_secret_key_12345';

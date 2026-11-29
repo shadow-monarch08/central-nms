@@ -2,12 +2,12 @@ import { test, describe, before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import http from 'http';
 import crypto from 'crypto';
-import { CashfreeAdapter } from '../src/services/gateways/cashfree.adapter';
-import { GatewayFactory } from '../src/services/gateways/gateway.factory';
-import { OrderService } from '../src/services/order.service';
-import { WebhookService } from '../src/services/webhook.service';
-import { centralEscrowService } from '../src/services/centralEscrow.service';
-import { getOrCreateNodeDatabase } from '../src/db/nodeDb';
+import { CashfreeAdapter } from '../src/adapters/gateways/cashfree.adapter';
+import { GatewayFactory } from '../src/factories/gateway.factory';
+import { OrderService } from '../src/app/services/order.service';
+import { WebhookService } from '../src/app/services/webhook.service';
+import { centralEscrowService } from '../src/app/services/centralEscrow.service';
+import { getOrCreateNodeDatabase } from '../src/infrastructure/db/nodeDb';
 
 describe('Cashfree Adapter (API v2023-08-01 Sandbox & Production Integration)', () => {
   let cfMockServer: http.Server;
@@ -15,6 +15,10 @@ describe('Cashfree Adapter (API v2023-08-01 Sandbox & Production Integration)', 
   let lastRequestHeaders: http.IncomingHttpHeaders = {};
   let lastRequestUrl = '';
   let lastRequestBody: any = null;
+  let mockOrderStatusResponse: { orderStatus: string; paymentStatus: string; paymentAmount?: number } = {
+    orderStatus: 'PAID',
+    paymentStatus: 'SUCCESS',
+  };
 
   before(async () => {
     cfMockServer = http.createServer((req, res) => {
@@ -43,6 +47,40 @@ describe('Cashfree Adapter (API v2023-08-01 Sandbox & Production Integration)', 
               order_status: 'ACTIVE',
               payment_session_id: 'session_cf_test_token_xyz123',
               order_tags: lastRequestBody.order_tags,
+            })
+          );
+          return;
+        }
+
+        if (req.url?.startsWith('/orders/') && req.url.endsWith('/payments') && req.method === 'GET') {
+          const orderId = req.url.split('/')[2];
+          res.writeHead(200, { 'Content-Type': 'application/json' });
+          res.end(
+            JSON.stringify([
+              {
+                cf_payment_id: 'cf_pay_998877',
+                order_id: orderId,
+                payment_status: mockOrderStatusResponse.paymentStatus,
+                is_captured: mockOrderStatusResponse.paymentStatus === 'SUCCESS',
+                payment_group: 'upi',
+                payment_amount: mockOrderStatusResponse.paymentAmount ?? 4.0,
+                payment_message: mockOrderStatusResponse.paymentStatus === 'USER_DROPPED' ? 'User closed UPI app' : 'OK',
+              },
+            ])
+          );
+          return;
+        }
+
+        if (req.url?.startsWith('/orders/') && req.method === 'GET' && !req.url.endsWith('/refunds')) {
+          const orderId = req.url.split('/')[2];
+          res.writeHead(200, { 'Content-Type': 'application/json' });
+          res.end(
+            JSON.stringify({
+              cf_order_id: '21456789',
+              order_id: orderId,
+              order_amount: mockOrderStatusResponse.paymentAmount ?? 4.0,
+              order_currency: 'INR',
+              order_status: mockOrderStatusResponse.orderStatus,
             })
           );
           return;
@@ -129,7 +167,7 @@ describe('Cashfree Adapter (API v2023-08-01 Sandbox & Production Integration)', 
     assert.equal(lastRequestBody.order_splits, undefined);
   });
 
-  test('sets order_meta.return_url directly when returnOrigin is HTTPS, and falls back to Central bounce when HTTP', async () => {
+  test('always routes order_meta.return_url through Central NMS domain and restricts payment_methods to upi', async () => {
     const adapter = new CashfreeAdapter();
 
     const httpsRes = await adapter.createOrder(
@@ -138,8 +176,8 @@ describe('Cashfree Adapter (API v2023-08-01 Sandbox & Production Integration)', 
         currency: 'INR',
         jobId: 'job_https_01',
         kioskId: 'pi_kiosk_01',
-        platformCommissionPaise: 10,
-        returnOrigin: 'https://kiosk.printpulse.in',
+        platformCommissionPaise: 25,
+        returnOrigin: 'https://random-tunnel.trycloudflare.com',
       },
       {
         gatewayUrl: `http://127.0.0.1:${cfMockPort}`,
@@ -151,8 +189,9 @@ describe('Cashfree Adapter (API v2023-08-01 Sandbox & Production Integration)', 
     );
     assert.equal(
       lastRequestBody.order_meta.return_url,
-      `https://kiosk.printpulse.in/?order_id=${httpsRes.orderId}&cf_return=true`
+      `https://api.printpulse.test/checkout/${httpsRes.orderId}?cf_return=true`
     );
+    assert.equal(lastRequestBody.order_meta.payment_methods, 'upi');
 
     const httpRes = await adapter.createOrder(
       {
@@ -160,7 +199,7 @@ describe('Cashfree Adapter (API v2023-08-01 Sandbox & Production Integration)', 
         currency: 'INR',
         jobId: 'job_http_01',
         kioskId: 'pi_kiosk_01',
-        platformCommissionPaise: 10,
+        platformCommissionPaise: 25,
         returnOrigin: 'http://192.168.29.125:3000',
       },
       {
@@ -303,7 +342,17 @@ describe('Cashfree Adapter (API v2023-08-01 Sandbox & Production Integration)', 
     );
 
     assert.ok(order.orderId.startsWith('cf_'));
-    assert.equal(order.commission, 8); // 2% of 400
+    assert.equal(order.commission, 20); // 5% of 400
+
+    mockOrderStatusResponse = { orderStatus: 'PAID', paymentStatus: 'SUCCESS', paymentAmount: 4.0 };
+    const syncRes = await OrderService.syncOrderStatus(d1, order.orderId, {
+      gatewayName: 'cashfree',
+      gatewayUrl: `http://127.0.0.1:${cfMockPort}`,
+      clientId: 'TEST_CLIENT_ID_123',
+      clientSecret: 'TEST_CLIENT_SECRET_ABC',
+    });
+    assert.equal(syncRes?.status, 'paid');
+    assert.equal(syncRes?.paymentId, 'cf_pay_998877');
 
     centralEscrowService.scheduleRefund({
       orderId: order.orderId,

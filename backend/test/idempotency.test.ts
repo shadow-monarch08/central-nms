@@ -1,6 +1,6 @@
 import { test, describe, beforeEach, after } from 'node:test';
 import assert from 'node:assert/strict';
-import { idempotencyService } from '../src/services/idempotency.service';
+import { idempotencyService } from '../src/infrastructure/cache/idempotency.service';
 
 describe('Idempotency Service (Pillar 2 Replay Protection)', () => {
   beforeEach(async () => {

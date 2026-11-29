@@ -1,7 +1,7 @@
 import { test, describe, beforeEach } from 'node:test';
 import assert from 'node:assert/strict';
-import { kioskHubService } from '../src/services/kioskHub.service';
-import { KioskWebSocketMessage } from '../types/payment.types';
+import { kioskHubService } from '../src/infrastructure/realtime/kioskHub.service';
+import { KioskWebSocketMessage } from '../src/app/types/payment.types';
 
 describe('Kiosk Hub Service (Multi-tenant WebSocket Fleet Stream)', () => {
   beforeEach(() => {

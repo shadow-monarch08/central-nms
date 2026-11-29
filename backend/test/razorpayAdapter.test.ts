@@ -2,13 +2,13 @@ import { test, describe, before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import http from 'http';
 import crypto from 'crypto';
-import { RazorpayAdapter } from '../src/services/gateways/razorpay.adapter';
-import { GatewayFactory } from '../src/services/gateways/gateway.factory';
-import { OrderService } from '../src/services/order.service';
-import { WebhookService } from '../src/services/webhook.service';
-import { centralEscrowService } from '../src/services/centralEscrow.service';
+import { RazorpayAdapter } from '../src/adapters/gateways/razorpay.adapter';
+import { GatewayFactory } from '../src/factories/gateway.factory';
+import { OrderService } from '../src/app/services/order.service';
+import { WebhookService } from '../src/app/services/webhook.service';
+import { centralEscrowService } from '../src/app/services/centralEscrow.service';
 import { defaultCentralConfig } from '../src/config/env';
-import { getOrCreateNodeDatabase } from '../src/db/nodeDb';
+import { getOrCreateNodeDatabase } from '../src/infrastructure/db/nodeDb';
 
 describe('Razorpay Adapter & Sandbox/Live Plug-and-Play Integration', () => {
   let rzpMockServer: http.Server;
@@ -251,7 +251,7 @@ describe('Razorpay Adapter & Sandbox/Live Plug-and-Play Integration', () => {
     );
 
     assert.equal(order.orderId, 'order_RzpTest123456');
-    assert.equal(order.commission, 10); // 2% of 500
+    assert.equal(order.commission, 25); // 5% of 500
 
     // Now simulate escrow refund using Razorpay adapter
     centralEscrowService.scheduleRefund({

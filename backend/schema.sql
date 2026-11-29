@@ -19,10 +19,32 @@ CREATE TABLE IF NOT EXISTS devices (
   status TEXT DEFAULT 'offline',
   sub_merchant_id TEXT,
   upi_vpa TEXT,
-  commission_rate REAL DEFAULT 0.02
+  commission_rate REAL DEFAULT 0.05
 );
 
 CREATE UNIQUE INDEX IF NOT EXISTS idx_devices_hardware_id ON devices(hardware_id);
+CREATE INDEX IF NOT EXISTS idx_devices_sub_merchant ON devices(sub_merchant_id);
+
+CREATE TABLE IF NOT EXISTS vendors (
+  vendor_id TEXT PRIMARY KEY,
+  name TEXT NOT NULL,
+  email TEXT NOT NULL,
+  phone TEXT NOT NULL,
+  account_type TEXT NOT NULL CHECK(account_type IN ('INDIVIDUAL', 'PROPRIETORSHIP', 'BUSINESS')),
+  business_type TEXT,
+  bank_last4 TEXT,
+  bank_ifsc TEXT,
+  pan_masked TEXT,
+  kyc_status TEXT DEFAULT 'SUBMITTED' CHECK(kyc_status IN ('SUBMITTED', 'UNDER_REVIEW', 'VERIFIED', 'ACTION_REQUIRED', 'REJECTED')),
+  cashfree_status TEXT DEFAULT 'PENDING',
+  verify_account INTEGER DEFAULT 1,
+  dashboard_access INTEGER DEFAULT 0,
+  schedule_option INTEGER DEFAULT 1,
+  commission_rate REAL DEFAULT 0.05,
+  notes_json TEXT,
+  created_at TEXT NOT NULL,
+  updated_at TEXT NOT NULL
+);
 
 CREATE TABLE IF NOT EXISTS telemetry_snapshots (
   id INTEGER PRIMARY KEY AUTOINCREMENT,

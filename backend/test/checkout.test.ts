@@ -1,8 +1,8 @@
 import { test, describe, beforeEach, afterEach } from 'node:test';
 import assert from 'node:assert/strict';
 import app from '../src/index';
-import { getOrCreateNodeDatabase } from '../src/db/nodeDb';
-import { OrderRepository } from '../src/db/repositories/order.repo';
+import { getOrCreateNodeDatabase } from '../src/infrastructure/db/nodeDb';
+import { OrderRepository } from '../src/infrastructure/db/repositories/order.repo';
 import { defaultCentralConfig } from '../src/config/env';
 
 describe('Hosted Checkout Route (GET /checkout/:orderId)', () => {
@@ -60,6 +60,11 @@ describe('Hosted Checkout Route (GET /checkout/:orderId)', () => {
     assert.ok(html.includes('₹10.00'));
     assert.ok(html.includes('SANDBOX TEST MODE'));
     assert.ok(html.includes('Token #03'));
+    assert.ok(html.includes("cashfree.create('upiApp'"));
+    assert.ok(html.includes("cashfree.create('upiQr'"));
+    assert.ok(html.includes("cashfree.create('upiCollect'"));
+    assert.ok(html.includes('/legal/terms'));
+    assert.ok(html.includes('/legal/refunds'));
   });
 
   test('renders Razorpay Standard Checkout HTML when PAYMENT_GATEWAY=razorpay', async () => {
@@ -134,16 +139,40 @@ describe('Hosted Checkout Route (GET /checkout/:orderId)', () => {
       deviceId: 'pi_kiosk_01',
       jobId: 'job_checkout_04',
       amountPaise: 200,
-      commissionPaise: 4,
+      commissionPaise: 10,
       currency: 'INR',
-      notes: { returnOrigin: 'http://192.168.29.125:3000' },
+      notes: { returnOrigin: 'http://192.168.29.125:3000', gateway: 'mock' },
     });
 
     const res = await app.request(new Request('http://localhost/checkout/order_checkout_bounce_04?cf_return=true'));
     assert.equal(res.status, 302);
     assert.equal(
       res.headers.get('location'),
-      'http://192.168.29.125:3000/?order_id=order_checkout_bounce_04&cf_return=true'
+      'http://192.168.29.125:3000/?order_id=order_checkout_bounce_04&cf_return=true&cf_status=incomplete'
     );
+  });
+
+  test('returns JSON status on GET /checkout/:orderId/status and serves compliance pages', async () => {
+    const { d1 } = getOrCreateNodeDatabase();
+    await OrderRepository.create(d1, {
+      orderId: 'order_checkout_status_05',
+      deviceId: 'pi_kiosk_01',
+      jobId: 'job_checkout_05',
+      amountPaise: 500,
+      commissionPaise: 25,
+      currency: 'INR',
+      notes: { gateway: 'mock' },
+    });
+    await OrderRepository.updateStatus(d1, 'order_checkout_status_05', 'paid');
+
+    const statusRes = await app.request(new Request('http://localhost/checkout/order_checkout_status_05/status'));
+    assert.equal(statusRes.status, 200);
+    const json = (await statusRes.json()) as any;
+    assert.equal(json.status, 'paid');
+
+    const termsRes = await app.request(new Request('http://localhost/legal/terms'));
+    assert.equal(termsRes.status, 200);
+    const termsHtml = await termsRes.text();
+    assert.ok(termsHtml.includes('TERMS &amp; CONDITIONS'));
   });
 });

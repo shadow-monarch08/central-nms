@@ -3,11 +3,11 @@ import assert from 'node:assert/strict';
 import crypto from 'crypto';
 import app from '../src/index';
 import { defaultCentralConfig } from '../src/config/env';
-import { idempotencyService } from '../src/services/idempotency.service';
-import { kioskHubService } from '../src/services/kioskHub.service';
-import { getOrCreateNodeDatabase } from '../src/db/nodeDb';
-import { OrderRepository } from '../src/db/repositories/order.repo';
-import { PaymentRepository } from '../src/db/repositories/payment.repo';
+import { idempotencyService } from '../src/infrastructure/cache/idempotency.service';
+import { kioskHubService } from '../src/infrastructure/realtime/kioskHub.service';
+import { getOrCreateNodeDatabase } from '../src/infrastructure/db/nodeDb';
+import { OrderRepository } from '../src/infrastructure/db/repositories/order.repo';
+import { PaymentRepository } from '../src/infrastructure/db/repositories/payment.repo';
 
 describe('Webhook Receiver API (POST /api/v1/payments/webhook & /v1/payments/webhook)', () => {
   const secret = defaultCentralConfig.WEBHOOK_SECRET;

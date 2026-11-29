@@ -1,6 +1,6 @@
 import { test, describe, beforeEach, afterEach } from 'node:test';
 import assert from 'node:assert/strict';
-import { centralEscrowService } from '../src/services/centralEscrow.service';
+import { centralEscrowService } from '../src/app/services/centralEscrow.service';
 
 describe('Central Escrow Service (10-Minute Digital Refund Buffer)', () => {
   beforeEach(() => {

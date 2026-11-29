@@ -1,7 +1,7 @@
 /* src/styles/theme.css */
 
 /* ==========================================================================
-   Industrial Automation Theme System (Cast Iron & Carbon)
+   Industrial Automation Theme System
    ========================================================================== */
 
 :root {
@@ -22,7 +22,7 @@
 }
 
 /* --- Dark Mode ("Cast Iron & Carbon") --- */
-:root[data-theme="dark"], [data-theme="dark"], :root {
+:root[data-theme="dark"], [data-theme="dark"] {
   /* Base Surfaces */
   --bg-primary: #1A1D20;        /* Cast Iron Base */
   --bg-surface: #24282D;        /* Machined Panel */
@@ -98,3 +98,82 @@
   --shadow-paper: 0 12px 24px -6px rgba(0, 0, 0, 0.5), 0 0 0 1px #3A4047;
   --shadow-3d-btn: 0 4px 0 #000000;
 }
+
+/* --- Light Mode ("Raw Newsprint & Ink") --- */
+:root[data-theme="light"], [data-theme="light"] {
+  /* Base Surfaces */
+  --bg-primary: #F4F1EA;        /* Aged Cotton Paper Base */
+  --bg-surface: #EBE6DC;        /* Pressed Cardstock */
+  --bg-surface-hover: #E2DDD2;  /* Cardstock Hover State */
+  --bg-surface-alt: #E6E1D7;    /* Alternating Row Tint */
+  --bg-paper: #FDFBF7;          /* Fresh Sheet White */
+
+  /* Borders & Rules */
+  --border-default: #D2CBBE;    /* Cardboard Trim Edge */
+  --border-active: #D03B00;     /* Press Red Focus */
+
+  /* Typography Colors */
+  --text-primary: #1C2024;      /* Carbon Ink */
+  --text-secondary: #626A72;    /* Faded Stamp */
+  --text-mono: #D03B00;         /* Press Red Data */
+  --text-muted: #999999;
+
+  /* Brand Accents */
+  --accent-primary: #D03B00;    /* Deep Industrial Red-Orange */
+  --accent-primary-hover: #B53300;
+  --accent-secondary: #00665E;  /* Roller Cyan */
+  --accent-glow: rgba(208, 59, 0, 0.12);
+
+  /* Button Tokens */
+  --btn-bg: #D03B00;
+  --btn-text: #FFFFFF;
+  --btn-shadow: 0 4px 0 #8B2500;
+  --btn-active-shadow: 0 1px 0 #8B2500;
+
+  --btn-danger-bg: #DC2626;
+  --btn-danger-text: #FFFFFF;
+  --btn-danger-shadow: 0 4px 0 #8B1A1A;
+
+  --btn-ghost-bg: transparent;
+  --btn-ghost-text: var(--text-primary);
+  --btn-ghost-border: var(--border-default);
+
+  /* Status Tokens */
+  --status-idle: #16A34A;
+  --status-error: #DC2626;
+  --status-busy: #D97706;
+
+  /* Modal tokens */
+  --modal-backdrop: rgba(0, 0, 0, 0.45);
+  --modal-bg: #EBE6DC;
+  --modal-border: #D2CBBE;
+  --modal-header-bg: #F4F1EA;
+  --modal-shadow: 0 24px 80px rgba(0, 0, 0, 0.2);
+
+  /* Toast tokens */
+  --toast-success-bg: rgba(22, 163, 74, 0.08);
+  --toast-success-border: rgba(22, 163, 74, 0.3);
+  --toast-success-text: #16A34A;
+  --toast-error-bg: rgba(220, 38, 38, 0.08);
+  --toast-error-border: rgba(220, 38, 38, 0.3);
+  --toast-error-text: #DC2626;
+  --toast-info-bg: rgba(208, 59, 0, 0.06);
+  --toast-info-border: rgba(208, 59, 0, 0.2);
+  --toast-info-text: #D03B00;
+  --toast-warning-bg: rgba(217, 119, 6, 0.08);
+  --toast-warning-border: rgba(217, 119, 6, 0.3);
+  --toast-warning-text: #D97706;
+  --toast-surface: #FFFFFF;
+  --toast-shadow: 0 8px 32px rgba(0, 0, 0, 0.12);
+
+  /* Input tokens */
+  --input-bg: #FDFBF7;
+  --input-border: #D2CBBE;
+  --input-focus-border: #D03B00;
+  --input-focus-glow: rgba(208, 59, 0, 0.1);
+
+  /* Shadows & Paper Effects */
+  --shadow-paper: 0 10px 20px -5px rgba(0, 0, 0, 0.08), 0 0 0 1px #D2CBBE;
+  --shadow-3d-btn: 0 4px 0 #9E9689;
+}
+

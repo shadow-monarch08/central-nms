@@ -2,10 +2,10 @@ import { test, describe, before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import crypto from 'crypto';
 import WebSocket from 'ws';
-import { createCentralServer } from '../src/server.node';
+import { createCentralServer } from '../src/infrastructure/runtime/server.node';
 import { defaultCentralConfig } from '../src/config/env';
-import { kioskHubService } from '../src/services/kioskHub.service';
-import { idempotencyService } from '../src/services/idempotency.service';
+import { kioskHubService } from '../src/infrastructure/realtime/kioskHub.service';
+import { idempotencyService } from '../src/infrastructure/cache/idempotency.service';
 
 describe('Central Control Plane Node.js + WebSocket Runtime Integration', () => {
   let serverInstance: any;
