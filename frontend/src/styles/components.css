@@ -778,25 +778,18 @@ input[type="number"] {
 
 .checkout-collect-box {
   position: relative;
-  min-height: 44px;
-  background: var(--input-bg);
-  border: 1px solid var(--input-border);
-  border-radius: var(--radius-sm);
-  padding: 0;
-  overflow: hidden;
+  width: 100%;
 }
 
 .checkout-collect-slot {
   width: 100%;
-  min-height: 44px;
-  display: flex;
-  align-items: center;
   transition: opacity 0.2s ease;
 }
 
 .checkout-collect-slot iframe,
 .checkout-collect-slot > div {
   width: 100% !important;
+  display: block;
 }
 
 .checkout-status-banner {

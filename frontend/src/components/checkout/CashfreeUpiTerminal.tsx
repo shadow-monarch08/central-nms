@@ -172,6 +172,11 @@ export function CashfreeUpiTerminal({
       base: {
         color: theme === 'dark' ? '#E6E8EA' : '#1C2024',
         backgroundColor: theme === 'dark' ? '#1A1D20' : '#FDFBF7',
+        border: `1px solid ${theme === 'dark' ? '#3A4047' : '#D2CBBE'}`,
+        borderColor: theme === 'dark' ? '#3A4047' : '#D2CBBE',
+        borderWidth: '1px',
+        borderRadius: '2px',
+        height: '46px',
         fontFamily: "'IBM Plex Mono', monospace",
         fontSize: '16px',
         lineHeight: '1.3',
@@ -180,9 +185,11 @@ export function CashfreeUpiTerminal({
       },
       focus: {
         color: theme === 'dark' ? '#E6E8EA' : '#1C2024',
+        borderColor: theme === 'dark' ? '#FF5500' : '#D03B00',
       },
       invalid: {
         color: theme === 'dark' ? '#FF4444' : '#DC2626',
+        borderColor: theme === 'dark' ? '#FF4444' : '#DC2626',
       },
     }),
     [theme]
@@ -588,18 +595,34 @@ export function CashfreeUpiTerminal({
         </div>
 
         {/* Pane 3: UPI ID Collect */}
-        <div style={{ display: activeTab === 'collect' ? 'flex' : 'none', flexDirection: 'column', gap: '14px', width: '100%' }}>
-          <div className="checkout-collect-box">
-            {!collectReady && (
-              <div className="checkout-slot-skeleton">
-                <SkeletonBox width="100%" height="46px" borderRadius="2px" />
-              </div>
-            )}
-            <div
-              ref={collectSlotRef}
-              className="checkout-collect-slot"
-              style={{ opacity: collectReady ? 1 : 0 }}
-            />
+        <div style={{ display: activeTab === 'collect' ? 'flex' : 'none', flexDirection: 'column', gap: '12px', width: '100%' }}>
+          <div style={{ display: 'flex', flexDirection: 'column', gap: '6px', width: '100%' }}>
+            <span
+              className="stamped-label"
+              style={{
+                display: 'block',
+                fontFamily: 'var(--font-mono)',
+                fontSize: '11px',
+                fontWeight: 600,
+                textTransform: 'uppercase',
+                letterSpacing: '0.08em',
+                color: 'var(--text-secondary)',
+              }}
+            >
+              ▪ ENTER UPI ID
+            </span>
+            <div className="checkout-collect-box">
+              {!collectReady && (
+                <div className="checkout-slot-skeleton">
+                  <SkeletonBox width="100%" height="46px" borderRadius="2px" />
+                </div>
+              )}
+              <div
+                ref={collectSlotRef}
+                className="checkout-collect-slot"
+                style={{ opacity: collectReady ? 1 : 0 }}
+              />
+            </div>
           </div>
 
           <Button
