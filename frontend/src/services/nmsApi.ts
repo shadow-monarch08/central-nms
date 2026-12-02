@@ -2,6 +2,8 @@ import { apiClient, ApiError } from './apiClient';
 import { mapApiError } from './errorMapper';
 import type {
   AlertRecord,
+  CheckoutSessionData,
+  CheckoutStatusData,
   DeviceRecord,
   FleetKPIs,
   ReRegisterActionResponse,
@@ -117,4 +119,21 @@ export const nmsApi = {
       { headers: adminHeaders(adminKey) }
     );
   },
+
+  async getCheckoutSession(orderId: string): Promise<CheckoutSessionData> {
+    return apiClient.get<CheckoutSessionData>(`/checkout/${encodeURIComponent(orderId)}/session`, {
+      skipGlobalError: true,
+    });
+  },
+
+  async getCheckoutStatus(orderId: string): Promise<CheckoutStatusData> {
+    return apiClient.get<CheckoutStatusData>(`/checkout/${encodeURIComponent(orderId)}/status`, {
+      skipGlobalError: true,
+    });
+  },
 };
+
+export function buildKioskReturnUrl(origin: string, orderId: string, cfStatus?: string): string {
+  const base = `${origin.replace(/\/+$/, '')}/?order_id=${encodeURIComponent(orderId)}&cf_return=true`;
+  return cfStatus ? `${base}&cf_status=${encodeURIComponent(cfStatus)}` : base;
+}

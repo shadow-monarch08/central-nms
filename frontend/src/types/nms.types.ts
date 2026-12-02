@@ -116,3 +116,27 @@ export interface TelemetrySnapshot {
   printers: PrinterTelemetry[];
   created_at: string;
 }
+
+export interface CheckoutSessionData {
+  success: boolean;
+  orderId: string;
+  status: 'pending' | 'paid' | 'failed' | 'refunded';
+  orderStatus: string;
+  amountPaise: number;
+  amountInr: string;
+  currency: string;
+  tokenDisplay: string;
+  deviceId: string;
+  shopName: string;
+  gateway: 'cashfree' | 'razorpay' | 'mock';
+  isTestMode: boolean;
+  paymentSessionId?: string | null;
+  razorpayKeyId?: string | null;
+  returnOrigin?: string | null;
+}
+
+export interface CheckoutStatusData {
+  orderId: string;
+  status: 'pending' | 'paid' | 'failed' | 'refunded';
+  orderStatus?: string;
+}

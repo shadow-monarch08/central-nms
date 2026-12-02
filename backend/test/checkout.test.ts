@@ -26,14 +26,18 @@ describe('Hosted Checkout Route (GET /checkout/:orderId)', () => {
     process.env.CASHFREE_ENV = prevProcessCfEnv;
   });
 
-  test('returns 404 HTML when orderId does not exist', async () => {
-    const res = await app.request(new Request('http://localhost/checkout/non_existent_order_999'));
-    assert.equal(res.status, 404);
-    const html = await res.text();
-    assert.ok(html.includes('Order Not Found'));
+  test('returns 404 on unknown orderId for both HTML and JSON session endpoints', async () => {
+    const htmlRes = await app.request(new Request('http://localhost/checkout/non_existent_order_999'));
+    assert.equal(htmlRes.status, 404);
+
+    const sessionRes = await app.request(new Request('http://localhost/checkout/non_existent_order_999/session'));
+    assert.equal(sessionRes.status, 404);
+    const json = (await sessionRes.json()) as any;
+    assert.equal(json.success, false);
+    assert.equal(json.code, 'NOT_FOUND');
   });
 
-  test('renders Cashfree JS SDK v3 Checkout HTML when PAYMENT_GATEWAY=cashfree', async () => {
+  test('serves unified Checkout SPA HTML and Cashfree session JSON when PAYMENT_GATEWAY=cashfree', async () => {
     const { d1 } = getOrCreateNodeDatabase();
     await OrderRepository.create(d1, {
       orderId: 'order_checkout_cf_01',
@@ -51,23 +55,23 @@ describe('Hosted Checkout Route (GET /checkout/:orderId)', () => {
     process.env.PAYMENT_GATEWAY = 'cashfree';
     process.env.CASHFREE_ENV = 'sandbox';
 
-    const res = await app.request(new Request('http://localhost/checkout/order_checkout_cf_01'));
-    assert.equal(res.status, 200);
-    const html = await res.text();
+    const pageRes = await app.request(new Request('http://localhost/checkout/order_checkout_cf_01'));
+    assert.equal(pageRes.status, 200);
+    const html = await pageRes.text();
+    assert.ok(html.includes('<div id="root"></div>'));
 
-    assert.ok(html.includes('https://sdk.cashfree.com/js/v3/cashfree.js'));
-    assert.ok(html.includes('session_cf_live_test_999'));
-    assert.ok(html.includes('₹10.00'));
-    assert.ok(html.includes('SANDBOX TEST MODE'));
-    assert.ok(html.includes('Token #03'));
-    assert.ok(html.includes("cashfree.create('upiApp'"));
-    assert.ok(html.includes("cashfree.create('upiQr'"));
-    assert.ok(html.includes("cashfree.create('upiCollect'"));
-    assert.ok(html.includes('/legal/terms'));
-    assert.ok(html.includes('/legal/refunds'));
+    const sessionRes = await app.request(new Request('http://localhost/checkout/order_checkout_cf_01/session'));
+    assert.equal(sessionRes.status, 200);
+    const session = (await sessionRes.json()) as any;
+    assert.equal(session.success, true);
+    assert.equal(session.gateway, 'cashfree');
+    assert.equal(session.isTestMode, true);
+    assert.equal(session.amountInr, '10.00');
+    assert.equal(session.tokenDisplay, 'Token #03');
+    assert.equal(session.paymentSessionId, 'session_cf_live_test_999');
   });
 
-  test('renders Razorpay Standard Checkout HTML when PAYMENT_GATEWAY=razorpay', async () => {
+  test('serves unified Checkout SPA HTML and Razorpay session JSON when PAYMENT_GATEWAY=razorpay', async () => {
     const { d1 } = getOrCreateNodeDatabase();
     await OrderRepository.create(d1, {
       orderId: 'order_checkout_rzp_01',
@@ -84,17 +88,18 @@ describe('Hosted Checkout Route (GET /checkout/:orderId)', () => {
 
     const res = await app.request(new Request('http://localhost/checkout/order_checkout_rzp_01'));
     assert.equal(res.status, 200);
-    const html = await res.text();
 
-    assert.ok(html.includes('https://checkout.razorpay.com/v1/checkout.js'));
-    assert.ok(html.includes('rzp_test_sandbox_id'));
-    assert.ok(html.includes('order_checkout_rzp_01'));
-    assert.ok(html.includes('₹15.00'));
-    assert.ok(html.includes('SANDBOX TEST MODE'));
-    assert.ok(html.includes('Token #07'));
+    const sessionRes = await app.request(new Request('http://localhost/api/v1/checkout/order_checkout_rzp_01'));
+    assert.equal(sessionRes.status, 200);
+    const session = (await sessionRes.json()) as any;
+    assert.equal(session.gateway, 'razorpay');
+    assert.equal(session.razorpayKeyId, 'rzp_test_sandbox_id');
+    assert.equal(session.amountInr, '15.00');
+    assert.equal(session.isTestMode, true);
+    assert.equal(session.tokenDisplay, 'Token #07');
   });
 
-  test('renders Payment Completed confirmation when order status is paid', async () => {
+  test('reports paid status in checkout session JSON when order is already paid', async () => {
     const { d1 } = getOrCreateNodeDatabase();
     await OrderRepository.create(d1, {
       orderId: 'order_checkout_paid_02',
@@ -108,9 +113,12 @@ describe('Hosted Checkout Route (GET /checkout/:orderId)', () => {
 
     const res = await app.request(new Request('http://localhost/checkout/order_checkout_paid_02'));
     assert.equal(res.status, 200);
-    const html = await res.text();
-    assert.ok(html.includes('Payment Completed'));
-    assert.ok(html.includes('₹6.00'));
+
+    const sessionRes = await app.request(new Request('http://localhost/checkout/order_checkout_paid_02/session'));
+    assert.equal(sessionRes.status, 200);
+    const session = (await sessionRes.json()) as any;
+    assert.equal(session.status, 'paid');
+    assert.equal(session.amountInr, '6.00');
   });
 
   test('redirects (302) to Mock Gateway checkout when PAYMENT_GATEWAY=mock', async () => {
@@ -152,7 +160,7 @@ describe('Hosted Checkout Route (GET /checkout/:orderId)', () => {
     );
   });
 
-  test('returns JSON status on GET /checkout/:orderId/status and serves compliance pages', async () => {
+  test('returns JSON status on GET /checkout/:orderId/status, serves legal SPA, and keeps admin root disabled by default', async () => {
     const { d1 } = getOrCreateNodeDatabase();
     await OrderRepository.create(d1, {
       orderId: 'order_checkout_status_05',
@@ -173,6 +181,9 @@ describe('Hosted Checkout Route (GET /checkout/:orderId)', () => {
     const termsRes = await app.request(new Request('http://localhost/legal/terms'));
     assert.equal(termsRes.status, 200);
     const termsHtml = await termsRes.text();
-    assert.ok(termsHtml.includes('TERMS &amp; CONDITIONS'));
+    assert.ok(termsHtml.includes('<div id="root"></div>'));
+
+    const rootRes = await app.request(new Request('http://localhost/'));
+    assert.equal(rootRes.status, 404);
   });
 });

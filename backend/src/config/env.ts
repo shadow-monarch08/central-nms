@@ -7,7 +7,9 @@ dotenv.config();
  */
 export interface Bindings {
   DB: DatabaseClient;
+  ASSETS?: Fetcher;
   ENVIRONMENT?: 'development' | 'staging' | 'production';
+  SERVE_ADMIN_UI?: boolean | string;
   FLEET_PROVISION_KEY?: string;
   PORT?: number | string;
   WEBHOOK_SECRET?: string;
@@ -73,6 +75,7 @@ export interface CentralConfig {
   ADMIN_API_KEY: string;
   ORDER_AUTH_REQUIRED: boolean;
   ALLOW_SHARED_KIOSK_TOKEN: boolean;
+  SERVE_ADMIN_UI: boolean;
 }
 
 export function getConfig(env?: Partial<Bindings>): CentralConfig {
@@ -128,6 +131,7 @@ export function getConfig(env?: Partial<Bindings>): CentralConfig {
     ALLOW_SHARED_KIOSK_TOKEN:
       !isProd &&
       String(env?.ALLOW_SHARED_KIOSK_TOKEN ?? process.env.ALLOW_SHARED_KIOSK_TOKEN) === 'true',
+    SERVE_ADMIN_UI: String(env?.SERVE_ADMIN_UI ?? process.env.SERVE_ADMIN_UI) === 'true',
   };
 }
 

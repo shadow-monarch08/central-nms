@@ -1,14 +1,10 @@
 import { Context } from 'hono';
 import { Bindings, getConfig } from '../../config/env';
+import { DeviceRepository } from '../../infrastructure/db/repositories/device.repo';
 import { OrderRepository } from '../../infrastructure/db/repositories/order.repo';
+import { serveFrontendIndexHtml } from '../../infrastructure/runtime/staticAssets';
 import { OrderService } from '../services/order.service';
-import {
-  buildKioskReturnUrl,
-  escapeHtml,
-  renderCashfreeElementCheckoutHtml,
-  renderInteractiveCheckoutShellHtml,
-  renderStatusCardHtml,
-} from '../views/checkout.view';
+import { buildKioskReturnUrl } from '../views/checkout.view';
 
 function parseSafeReturnOrigin(rawOrigin: unknown): string | null {
   if (typeof rawOrigin !== 'string' || rawOrigin.trim() === '') return null;
@@ -23,10 +19,93 @@ function parseSafeReturnOrigin(rawOrigin: unknown): string | null {
   return null;
 }
 
+function parseNotes(notesJson?: string | null): Record<string, any> {
+  if (!notesJson) return {};
+  try {
+    return JSON.parse(notesJson) || {};
+  } catch {
+    return {};
+  }
+}
+
 export class CheckoutController {
   /**
-   * Serves a PrintPulse-themed Hosted Checkout page at GET /checkout/:orderId.
-   * Reconciles Cashfree on ?cf_return=true and bounces cleanly back to Pi returnOrigin.
+   * Returns sanitized checkout session metadata JSON for the React Checkout UI
+   * at GET /checkout/:orderId/session and GET /api/v1/checkout/:orderId.
+   */
+  static async getSession(c: Context<{ Bindings: Bindings }>) {
+    const orderId = (c.req.param('orderId') || '').trim();
+    const db = c.env?.DB;
+    const config = getConfig(c.env);
+
+    if (!orderId || !db) {
+      return c.json(
+        {
+          success: false,
+          code: 'NOT_FOUND',
+          error: 'Order not found',
+          message: 'Invalid checkout session or database unavailable.',
+        },
+        404
+      );
+    }
+
+    const order = await OrderRepository.findById(db, orderId);
+    if (!order) {
+      return c.json(
+        {
+          success: false,
+          code: 'NOT_FOUND',
+          error: 'Order not found',
+          message: `Order "${orderId}" does not exist.`,
+        },
+        404
+      );
+    }
+
+    const device = await DeviceRepository.findById(db, order.device_id);
+    const notes = parseNotes(order.notes_json);
+    const safeReturnOrigin = parseSafeReturnOrigin(notes.returnOrigin);
+    const gateway: 'cashfree' | 'razorpay' | 'mock' =
+      config.PAYMENT_GATEWAY === 'cashfree' || config.PAYMENT_GATEWAY === 'razorpay'
+        ? config.PAYMENT_GATEWAY
+        : 'mock';
+
+    const isTestMode =
+      gateway === 'cashfree'
+        ? config.CASHFREE_ENV !== 'production'
+        : gateway === 'razorpay'
+        ? config.RAZORPAY_KEY_ID.startsWith('rzp_test_')
+        : true;
+
+    const tokenDisplay = notes.tokenNumber
+      ? `Token #${String(notes.tokenNumber).padStart(2, '0')}`
+      : 'Print Job';
+
+    return c.json({
+      success: true,
+      orderId: order.order_id,
+      status: order.status,
+      orderStatus: order.status,
+      amountPaise: order.amount_paise,
+      amountInr: (order.amount_paise / 100).toFixed(2),
+      currency: order.currency || 'INR',
+      tokenDisplay,
+      deviceId: order.device_id,
+      shopName: device?.shop_name || 'PrintPulse',
+      gateway,
+      isTestMode,
+      paymentSessionId: gateway === 'cashfree' && notes.paymentSessionId ? String(notes.paymentSessionId) : null,
+      razorpayKeyId: gateway === 'razorpay' && config.RAZORPAY_KEY_ID ? config.RAZORPAY_KEY_ID : null,
+      returnOrigin: safeReturnOrigin,
+    });
+  }
+
+  /**
+   * Handles GET /checkout/:orderId:
+   * - Reconciles Cashfree on ?cf_return=true and bounces cleanly via 302 to Pi returnOrigin.
+   * - Redirects already-paid or mock orders immediately via 302.
+   * - Serves the unified React Checkout SPA shell for interactive UPI/Razorpay checkout.
    */
   static async renderCheckout(c: Context<{ Bindings: Bindings }>) {
     const orderId = (c.req.param('orderId') || '').trim();
@@ -35,34 +114,15 @@ export class CheckoutController {
     const config = getConfig(c.env);
 
     if (!orderId || !db) {
-      return c.html(
-        renderStatusCardHtml({
-          title: 'Order Not Found',
-          heading: 'Order Not Found',
-          message: 'Invalid checkout session or database unavailable.',
-        }),
-        404
-      );
+      return serveFrontendIndexHtml(c, 404);
     }
 
     const order = await OrderRepository.findById(db, orderId);
     if (!order) {
-      return c.html(
-        renderStatusCardHtml({
-          title: 'Order Not Found',
-          heading: 'Order Not Found',
-          message: `Order "${escapeHtml(orderId)}" does not exist.`,
-        }),
-        404
-      );
+      return serveFrontendIndexHtml(c, 404);
     }
 
-    const amountInr = (order.amount_paise / 100).toFixed(2);
-    let notes: Record<string, any> = {};
-    try {
-      if (order.notes_json) notes = JSON.parse(order.notes_json);
-    } catch {}
-
+    const notes = parseNotes(order.notes_json);
     const safeReturnOrigin = parseSafeReturnOrigin(notes.returnOrigin);
 
     if (cfReturn) {
@@ -91,123 +151,22 @@ export class CheckoutController {
         );
       }
 
-      return c.html(
-        renderStatusCardHtml(
-          resolvedPaid
-            ? {
-                title: 'Payment Complete',
-                heading: 'Payment Completed',
-                icon: '✅',
-                borderColor: '#10b981',
-                headingColor: '#34d399',
-                message: `₹${escapeHtml(amountInr)} has been received.`,
-                subMessage: `Your print job has been queued at kiosk <strong>${escapeHtml(order.device_id)}</strong>.`,
-              }
-            : {
-                title: 'Verifying Payment',
-                heading: 'Payment Submitted',
-                icon: '⏳',
-                borderColor: '#3b82f6',
-                headingColor: '#60a5fa',
-                message: `Checking confirmation for order <strong>${escapeHtml(order.order_id)}</strong>.`,
-                subMessage: `Your kiosk (<strong>${escapeHtml(order.device_id)}</strong>) will start printing automatically once the gateway confirms.`,
-              }
-        )
-      );
+      return serveFrontendIndexHtml(c, 200);
     }
 
     if (order.status === 'paid') {
       if (safeReturnOrigin) {
         return c.redirect(buildKioskReturnUrl(safeReturnOrigin, order.order_id, 'paid'), 302);
       }
-      return c.html(
-        renderStatusCardHtml({
-          title: 'Payment Complete',
-          heading: 'Payment Completed',
-          icon: '✅',
-          borderColor: '#10b981',
-          headingColor: '#34d399',
-          message: `₹${escapeHtml(amountInr)} has been received.`,
-          subMessage: `Your print job has been queued at kiosk <strong>${escapeHtml(order.device_id)}</strong>.`,
-        })
-      );
+      return serveFrontendIndexHtml(c, 200);
     }
 
-    const tokenDisplay = notes.tokenNumber
-      ? `Token #${String(notes.tokenNumber).padStart(2, '0')}`
-      : 'Print Job';
-
-    if (config.PAYMENT_GATEWAY === 'cashfree' && notes.paymentSessionId) {
-      return c.html(
-        renderCashfreeElementCheckoutHtml({
-          isTestMode: config.CASHFREE_ENV !== 'production',
-          amountInr,
-          orderId: order.order_id,
-          tokenDisplay,
-          deviceId: order.device_id,
-          paymentSessionId: String(notes.paymentSessionId),
-          returnUrlForClient: safeReturnOrigin,
-        })
-      );
+    if (config.PAYMENT_GATEWAY === 'mock') {
+      const mockTarget = `${config.MOCK_GATEWAY_URL.replace(/\/+$/, '')}/checkout/${encodeURIComponent(orderId)}`;
+      return c.redirect(mockTarget, 302);
     }
 
-    if (config.PAYMENT_GATEWAY === 'razorpay' && config.RAZORPAY_KEY_ID) {
-      const isTestMode = config.RAZORPAY_KEY_ID.startsWith('rzp_test_');
-      const bodyScript = `
-        var options = {
-          key: ${JSON.stringify(config.RAZORPAY_KEY_ID)},
-          amount: ${JSON.stringify(order.amount_paise)},
-          currency: ${JSON.stringify(order.currency || 'INR')},
-          name: "PrintPulse Kiosk",
-          description: ${JSON.stringify(tokenDisplay + ' — Print Service')},
-          order_id: ${JSON.stringify(order.order_id)},
-          theme: { color: "#f97316" },
-          handler: function (response) {
-            var btn = document.getElementById("pay-btn");
-            var box = document.getElementById("status-box");
-            btn.style.display = "none";
-            box.className = "success";
-            box.style.display = "block";
-            box.innerHTML = "✅ <strong>Payment Authorized!</strong><br/>Payment ID: " + response.razorpay_payment_id + "<br/>Your kiosk is now printing your document.";
-          },
-          modal: {
-            ondismiss: function () {
-              var box = document.getElementById("status-box");
-              box.className = "error";
-              box.style.display = "block";
-              box.innerHTML = "Checkout cancelled. Click above to retry payment.";
-            }
-          }
-        };
-        var rzp = new Razorpay(options);
-        rzp.on('payment.failed', function (resp) {
-          var box = document.getElementById("status-box");
-          box.className = "error";
-          box.style.display = "block";
-          box.innerHTML = "❌ Payment failed: " + (resp.error && resp.error.description ? resp.error.description : "Declined");
-        });
-        function openCheckout() {
-          document.getElementById("status-box").style.display = "none";
-          rzp.open();
-        }
-        window.addEventListener("load", function() { setTimeout(openCheckout, 300); });
-      `;
-
-      return c.html(
-        renderInteractiveCheckoutShellHtml({
-          isTestMode,
-          amountInr,
-          orderId: order.order_id,
-          tokenDisplay,
-          deviceId: order.device_id,
-          headScriptUrl: 'https://checkout.razorpay.com/v1/checkout.js',
-          bodyScript,
-        })
-      );
-    }
-
-    const mockTarget = `${config.MOCK_GATEWAY_URL.replace(/\/+$/, '')}/checkout/${encodeURIComponent(orderId)}`;
-    return c.redirect(mockTarget, 302);
+    return serveFrontendIndexHtml(c, 200);
   }
 
   /**
